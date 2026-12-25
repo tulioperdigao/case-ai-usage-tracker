@@ -1,0 +1,149 @@
+<main class="dashboard">
+  <header class="page-header">
+    <h1>AI Usage Tracker</h1>
+    <p>Acompanhe o consumo de ferramentas de IA por desenvolvedor.</p>
+  </header>
+
+  <form class="filters" (ngSubmit)="search()">
+    <div class="field">
+      <label for="developerId">Developer ID</label>
+      <input
+        id="developerId"
+        name="developerId"
+        [(ngModel)]="developerId"
+        placeholder="Ex.: dev-123"
+        required
+      />
+    </div>
+
+    <div class="field">
+      <label for="month">Competência</label>
+      <input
+        id="month"
+        name="month"
+        type="month"
+        [(ngModel)]="month"
+        required
+      />
+    </div>
+
+    <button
+      type="submit"
+      [disabled]="loading() || !developerId.trim() || !month"
+    >
+      {{ loading() ? 'Consultando...' : 'Consultar' }}
+    </button>
+  </form>
+
+  @if (loading()) {
+    <div class="feedback" role="status">
+      Carregando dados de consumo...
+    </div>
+  }
+
+  @if (error()) {
+    <div class="feedback error" role="alert">
+      {{ error() }}
+    </div>
+  }
+
+  @if (!summary() && !loading() && !error()) {
+    <div class="feedback">
+      Informe um desenvolvedor e um mês para consultar o consumo.
+    </div>
+  }
+
+  @if (summary(); as data) {
+    <section class="summary-cards">
+      <article class="card">
+        <span>Custo total</span>
+        <strong>
+          {{ data.total_cost_usd | currency:'USD' }}
+        </strong>
+      </article>
+
+      <article class="card">
+        <span>Total de eventos</span>
+        <strong>{{ data.total_events }}</strong>
+      </article>
+
+      <article class="card">
+        <span>Última atividade no mês</span>
+        <strong class="activity-date">
+          {{ data.last_activity
+            ? (data.last_activity | date:'dd/MM/yyyy HH:mm')
+            : 'Sem atividade' }}
+        </strong>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2>Consumo por ferramenta</h2>
+
+      @if (data.total_events === 0) {
+        <p class="empty">Nenhum consumo registrado neste mês.</p>
+      } @else {
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Ferramenta</th>
+                <th>Quantidade</th>
+                <th>Unidade</th>
+                <th>Eventos</th>
+                <th>Custo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tool of tools; track tool) {
+                <tr>
+                  <td>{{ toolNames[tool] }}</td>
+                  <td>{{ data.by_tool[tool]?.quantity ?? 0 }}</td>
+                  <td>{{ toolUnits[tool] }}</td>
+                  <td>{{ data.by_tool[tool]?.events ?? 0 }}</td>
+                  <td>
+                    {{ (data.by_tool[tool]?.cost_usd ?? 0) | currency:'USD' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="panel">
+      <h2>Eventos recentes</h2>
+      <p class="section-description">
+        Últimos eventos do desenvolvedor, independentemente do mês.
+      </p>
+
+      @if (events().length === 0) {
+        <p class="empty">Nenhum evento encontrado.</p>
+      } @else {
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Ferramenta</th>
+                <th>Consumo</th>
+                <th>Custo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (event of events(); track event.event_id) {
+                <tr>
+                  <td>{{ event.timestamp | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ toolNames[event.tool] }}</td>
+                  <td>{{ event.quantity }} {{ toolUnits[event.tool] }}</td>
+                  <td>{{ event.cost_usd | currency:'USD' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</main>
