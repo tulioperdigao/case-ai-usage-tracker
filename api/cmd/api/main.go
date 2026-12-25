@@ -9,6 +9,7 @@ import (
 
 	"github.com/tulioperdigao/case-ai-usage-tracker/api/internal/handler"
 	"github.com/tulioperdigao/case-ai-usage-tracker/api/internal/repository"
+	"github.com/tulioperdigao/case-ai-usage-tracker/api/internal/service"
 )
 
 func main() {
@@ -29,7 +30,8 @@ func main() {
 		fmt.Fprintln(w, "pong")
 	})
 
-	mux.HandleFunc("POST /events", handler.CreateEvent)
+	eventService := service.NewEventService(repo)
+	mux.HandleFunc("POST /events", handler.CreateEvent(eventService))
 	mux.HandleFunc("GET /health", handler.Health(repo))
 
 	port := envOrDefault("PORT", "8080")
