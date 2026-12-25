@@ -84,3 +84,60 @@ func (repo *EventRepository) ListByDeveloper(
 
 	return events, err
 }
+
+func (repo *EventRepository) ListByMonth(
+	ctx context.Context,
+	developerID string,
+	month string,
+) ([]model.Event, error) {
+
+	input := &dynamodb.QueryInput{
+		TableName: aws.String(repo.tableName),
+		KeyConditionExpression: aws.String(
+			"#developer = :id AND begins_with(#eventKey, :month)",
+		),
+		ExpressionAttributeNames: map[string]string{
+			"#developer": "developer_id",
+			"#eventKey":  "event_key",
+		},
+		ExpressionAttributeValues: map[string]types.AttributeValue{
+			":id": &types.AttributeValueMemberS{
+				Value: developerID,
+			},
+			":month": &types.AttributeValueMemberS{
+				Value: month,
+			},
+		},
+		ConsistentRead: aws.Bool(true),
+	}
+
+	paginator := dynamodb.NewQueryPaginator(repo.client, input)
+
+	events := []model.Event{}
+
+	for paginator.HasMorePages() {
+		result, err := paginator.NextPage(ctx)
+
+		if err != nil {
+			return nil, err
+		}
+
+		var pageEvents []model.Event
+
+		err = attributevalue.UnmarshalListOfMapsWithOptions(
+			result.Items,
+			&pageEvents,
+			func(options *attributevalue.DecoderOptions) {
+				options.TagKey = "json"
+			},
+		)
+
+		if err != nil {
+			return nil, err
+		}
+
+		events = append(events, pageEvents...)
+	}
+
+	return events, nil
+}

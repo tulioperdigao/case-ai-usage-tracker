@@ -35,6 +35,7 @@ func main() {
 	mux.HandleFunc("GET /health", handler.Health(repo))
 	mux.HandleFunc("POST /events", handler.CreateEvent(eventService))
 	mux.HandleFunc("GET /developers/{developer_id}/events", handler.ListEvents(eventService))
+	mux.HandleFunc("GET /developers/{developer_id}/summary", handler.GetSummary(eventService))
 
 	port := envOrDefault("PORT", "8080")
 
