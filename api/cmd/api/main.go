@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/tulioperdigao/case-ai-usage-tracker/api/internal/handler"
+	"github.com/tulioperdigao/case-ai-usage-tracker/api/internal/middleware"
 	"github.com/tulioperdigao/case-ai-usage-tracker/api/internal/repository"
 	"github.com/tulioperdigao/case-ai-usage-tracker/api/internal/service"
 )
@@ -40,7 +41,7 @@ func main() {
 	port := envOrDefault("PORT", "8080")
 
 	log.Printf("API running on port %s", port)
-	log.Fatal(http.ListenAndServe(":"+port, mux))
+	log.Fatal(http.ListenAndServe(":"+port, middleware.RequestLogger(mux)))
 }
 
 func envOrDefault(key string, fallback string) string {
