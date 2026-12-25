@@ -9,3 +9,21 @@ services:
       DYNAMODB_TABLE: consumption_events
     volumes:
       - ./infra/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "awslocal dynamodb describe-table --table-name \"$$DYNAMODB_TABLE\" --query 'Table.TableStatus' --output text | grep -qx ACTIVE"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build: ./api
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      PORT: "8080"
+      DYNAMODB_ENDPOINT: http://localstack:4566
+      DYNAMODB_TABLE: consumption_events
+      AWS_REGION: us-east-1
+    depends_on:
+      localstack:
+        condition: service_healthy

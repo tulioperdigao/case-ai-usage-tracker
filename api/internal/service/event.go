@@ -8,6 +8,11 @@ import (
 
 type EventRepository interface {
 	Save(ctx context.Context, event model.Event) error
+	ListByDeveloper(
+		ctx context.Context,
+		developerID string,
+		limit int32,
+	) ([]model.Event, error)
 }
 
 type EventService struct {
@@ -20,7 +25,7 @@ func NewEventService(repository EventRepository) *EventService {
 	}
 }
 
-func (s *EventService) Create(
+func (svc *EventService) Create(
 	ctx context.Context,
 	event model.Event,
 ) ([]ValidationError, error) {
@@ -31,7 +36,16 @@ func (s *EventService) Create(
 		return validationErrors, nil
 	}
 
-	err := s.repository.Save(ctx, event)
+	err := svc.repository.Save(ctx, event)
 
 	return nil, err
+}
+
+func (svc *EventService) ListByDeveloper(
+	ctx context.Context,
+	developerID string,
+	limit int32,
+) ([]model.Event, error) {
+
+	return svc.repository.ListByDeveloper(ctx, developerID, limit)
 }
