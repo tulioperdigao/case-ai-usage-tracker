@@ -26,9 +26,15 @@ profile.cov
 go.work
 go.work.sum
 
-# env file
+# Environment variables
 .env
+.env.*
+!.env.example
 
 # Editor/IDE
-# .idea/
-# .vscode/
+.idea/
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
