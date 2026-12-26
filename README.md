@@ -277,6 +277,21 @@ A aplicação utiliza variáveis de ambiente:
 Os valores necessários para execução local estão
 configurados no docker-compose.yml.
 
+## Integração contínua
+
+O projeto utiliza GitHub Actions para validar automaticamente
+alterações enviadas ao repositório.
+
+A pipeline é composta por três jobs:
+
+- Backend: execução dos testes unitários e compilação da API.
+- Frontend: execução dos testes unitários e build da aplicação.
+- Integration: inicialização dos serviços pelo Docker Compose
+  e validação da comunicação entre os componentes.
+
+Em caso de falha, os logs dos containers são disponibilizados
+para auxiliar na investigação.
+
 ## Testes
 
 ### Backend
@@ -313,7 +328,6 @@ Docker do backend e do frontend.
 - Persistência dos dados do LocalStack após a remoção
   dos containers.
 - Ampliação da cobertura de testes de integração.
-- Implementação de pipeline de integração contínua.
 
 Esses pontos foram mantidos fora do escopo inicial para
 priorizar os requisitos obrigatórios do desafio.

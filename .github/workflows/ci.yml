@@ -1,0 +1,51 @@
+name: Continuous Integration
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    steps:
+        - name: Checkout repository
+          uses: actions/checkout@v6
+
+        - name: Build and test API
+          run: docker compose build api
+
+  frontend:
+    runs-on: ubuntu-latest
+
+    steps:
+        - name: Checkout repository
+          uses: actions/checkout@v6
+
+        - name: Build and test frontend
+          run: docker compose build frontend
+    
+  integration:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+
+    steps:
+        - name: Checkout repository
+          uses: actions/checkout@v6
+
+        - name: Build images and start containers
+          run: docker compose up -d --build
+        
+        - name: Validate endpoints
+          run: |
+            curl -f "http://localhost:8080/health" | jq -e '.status == "ok"'
+            curl -f "http://localhost:4200/developers/dev-123/summary?month=2026-12" | jq -e '.total_cost_usd == 22.5 and .total_events == 3'
+
+        - name: Show container logs on failure
+          if: failure()
+          run: docker compose logs --no-color
+
+        - name: Cleanup containers
+          if: always()
+          run: docker compose down -v
