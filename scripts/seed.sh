@@ -27,6 +27,11 @@ post_event() {
         echo "Esperado: $expected_status | Recebido: $status"
         cat "$response_file"
         exit 1
+
+    if [[ "$expected_status" == "201" && "$status" == "409" ]]; then
+        echo "IGNORADO: $description - Evento já cadastrado"
+        return 0
+
     fi
 
     echo "OK: $description - HTTP $status"
@@ -88,4 +93,4 @@ post_event 400 "Ferramenta inválida" \
 post_event 400 "Quantidade e custo inválidos" \
     '{"event_id":"00000000-0000-4000-8000-000000000017","developer_id":"dev-123","tool":"devin","quantity":0,"cost_usd":-5,"timestamp":"2026-12-15T12:00:00Z"}'
 
-echo "Seed concluído: 15 eventos válidos e 3 inválidos."
+echo "Seed concluído: 15 eventos válidos processados e 3 inválidos rejeitados."

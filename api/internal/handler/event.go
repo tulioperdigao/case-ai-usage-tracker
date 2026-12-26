@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -37,6 +38,16 @@ func CreateEvent(eventService *service.EventService) http.HandlerFunc {
 			json.NewEncoder(writer).Encode(ValidationResponse{
 				Errors: validationErrors,
 			})
+			return
+		}
+
+		if errors.Is(err, model.ErrDuplicateEvent) {
+			writer.WriteHeader(http.StatusConflict)
+
+			json.NewEncoder(writer).Encode(map[string]string{
+				"error": "Evento já registrado",
+			})
+
 			return
 		}
 

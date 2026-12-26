@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -13,14 +15,15 @@ import (
 )
 
 func (repo *EventRepository) Save(ctx context.Context, event model.Event) error {
-
 	timestamp, err := time.Parse(time.RFC3339, event.Timestamp)
 
 	if err != nil {
 		return err
 	}
 
-	normalizedTimestamp := timestamp.UTC().Format("2006-01-02T15:04:05.000000000Z")
+	normalizedTimestamp := timestamp.UTC().Format(
+		"2006-01-02T15:04:05.000000000Z",
+	)
 
 	eventKey := normalizedTimestamp + "#" + event.EventID
 
@@ -38,10 +41,45 @@ func (repo *EventRepository) Save(ctx context.Context, event model.Event) error 
 		return err
 	}
 
-	_, err = repo.client.PutItem(ctx, &dynamodb.PutItemInput{
-		TableName: aws.String(repo.tableName),
-		Item:      item,
-	})
+	_, err = repo.client.TransactWriteItems(
+		ctx,
+		&dynamodb.TransactWriteItemsInput{
+			TransactItems: []types.TransactWriteItem{
+				{
+					Put: &types.Put{
+						TableName: aws.String(repo.eventIDsTableName),
+						Item: map[string]types.AttributeValue{
+							"event_id": &types.AttributeValueMemberS{
+								Value: strings.ToLower(event.EventID),
+							},
+						},
+						ConditionExpression: aws.String(
+							"attribute_not_exists(event_id)",
+						),
+					},
+				},
+				{
+					Put: &types.Put{
+						TableName: aws.String(repo.tableName),
+						Item:      item,
+						ConditionExpression: aws.String(
+							"attribute_not_exists(event_key)",
+						),
+					},
+				},
+			},
+		},
+	)
+
+	var transactionError *types.TransactionCanceledException
+
+	if errors.As(err, &transactionError) {
+		for _, reason := range transactionError.CancellationReasons {
+			if aws.ToString(reason.Code) == "ConditionalCheckFailed" {
+				return model.ErrDuplicateEvent
+			}
+		}
+	}
 
 	return err
 }

@@ -10,14 +10,16 @@ import (
 )
 
 type EventRepository struct {
-	client    *dynamodb.Client
-	tableName string
+	client            *dynamodb.Client
+	tableName         string
+	eventIDsTableName string
 }
 
 func NewEventRepository(
 	ctx context.Context,
 	endpoint string,
 	tableName string,
+	eventIDsTableName string,
 	region string,
 ) (*EventRepository, error) {
 
@@ -38,18 +40,28 @@ func NewEventRepository(
 	})
 
 	return &EventRepository{
-		client:    client,
-		tableName: tableName,
+		client:            client,
+		tableName:         tableName,
+		eventIDsTableName: eventIDsTableName,
 	}, nil
 }
 
 func (repo *EventRepository) Health(ctx context.Context) error {
-	_, err := repo.client.DescribeTable(
-		ctx,
-		&dynamodb.DescribeTableInput{
-			TableName: aws.String(repo.tableName),
-		},
-	)
+	for _, tableName := range []string{
+		repo.tableName,
+		repo.eventIDsTableName,
+	} {
+		_, err := repo.client.DescribeTable(
+			ctx,
+			&dynamodb.DescribeTableInput{
+				TableName: aws.String(tableName),
+			},
+		)
 
-	return err
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
 }

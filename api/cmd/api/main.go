@@ -18,6 +18,7 @@ func main() {
 		context.Background(),
 		envOrDefault("DYNAMODB_ENDPOINT", "http://localhost:4566"),
 		envOrDefault("DYNAMODB_TABLE", "consumption_events"),
+		envOrDefault("DYNAMODB_EVENT_IDS_TABLE", "event_ids"),
 		envOrDefault("AWS_REGION", "us-east-1"),
 	)
 

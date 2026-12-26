@@ -7,12 +7,20 @@ services:
       SERVICES: dynamodb
       AWS_DEFAULT_REGION: us-east-1
       DYNAMODB_TABLE: consumption_events
+      DYNAMODB_EVENT_IDS_TABLE: event_ids
     volumes:
       - ./infra/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "awslocal dynamodb describe-table --table-name \"$$DYNAMODB_TABLE\" --query 'Table.TableStatus' --output text | grep -qx ACTIVE"]
+      test:
+        - CMD-SHELL
+        - >-
+          awslocal dynamodb describe-table --table-name "$$DYNAMODB_TABLE"
+          --query 'Table.TableStatus' --output text | grep -qx ACTIVE
+          &&
+          awslocal dynamodb describe-table --table-name "$$DYNAMODB_EVENT_IDS_TABLE"
+          --query 'Table.TableStatus' --output text | grep -qx ACTIVE
       interval: 5s
-      timeout: 5s
+      timeout: 10s
       retries: 12
 
   api:
@@ -23,6 +31,7 @@ services:
       PORT: "8080"
       DYNAMODB_ENDPOINT: http://localstack:4566
       DYNAMODB_TABLE: consumption_events
+      DYNAMODB_EVENT_IDS_TABLE: event_ids
       AWS_REGION: us-east-1
     depends_on:
       localstack:
