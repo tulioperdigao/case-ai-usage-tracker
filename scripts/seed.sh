@@ -21,17 +21,17 @@ post_event() {
         -H "Content-Type: application/json" \
         -d "$payload" \
         "$API_URL/events")
+    
+    if [[ "$expected_status" == "201" && "$status" == "409" ]]; then
+        echo "IGNORADO: $description - Evento já cadastrado"
+        return 0
+    fi
 
     if [[ "$status" != "$expected_status" ]]; then
         echo "ERRO: $description"
         echo "Esperado: $expected_status | Recebido: $status"
         cat "$response_file"
-        exit 1
-
-    if [[ "$expected_status" == "201" && "$status" == "409" ]]; then
-        echo "IGNORADO: $description - Evento já cadastrado"
-        return 0
-
+        exit 1    
     fi
 
     echo "OK: $description - HTTP $status"
@@ -93,4 +93,7 @@ post_event 400 "Ferramenta inválida" \
 post_event 400 "Quantidade e custo inválidos" \
     '{"event_id":"00000000-0000-4000-8000-000000000017","developer_id":"dev-123","tool":"devin","quantity":0,"cost_usd":-5,"timestamp":"2026-12-15T12:00:00Z"}'
 
-echo "Seed concluído: 15 eventos válidos processados e 3 inválidos rejeitados."
+post_event 409 "UUID duplicado" \
+    '{"event_id":"00000000-0000-4000-8000-000000000001","developer_id":"dev-456","tool":"devin","quantity":12.5,"cost_usd":28.13,"timestamp":"2026-12-20T10:00:00Z"}'
+
+echo "Seed concluído: 15 eventos válidos processados, 3 inválidos e 1 duplicado rejeitados."
