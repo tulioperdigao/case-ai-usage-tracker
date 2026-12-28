@@ -2,8 +2,6 @@
 
 Sistema de monitoramento do consumo de ferramentas de inteligência artificial para desenvolvimento, utilizando Go, Angular e DynamoDB.
 
-Aplicação desenvolvida como parte de um case técnico para a vaga de Analista de Engenharia de TI Júnior.
-
 O projeto permite registrar eventos de utilização de ferramentas de IA, consultar o histórico de consumo por desenvolvedor e visualizar resumos mensais de utilização e custos.
 
 ## Tecnologias utilizadas
